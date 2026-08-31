@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import type { AvailabilityInterval, AvailabilitySchedule, BookingSlot } from "@/lib/contracts";
 import { db } from "@/server/db";
-import { enterDatabaseAction } from "@/server/db-context";
+import { currentDatabaseContext, enterDatabaseAction, installDatabaseContext } from "@/server/db-context";
 
 export type BusyInterval = { start: Date; end: Date };
 export type SlotEventType = {
@@ -137,6 +137,10 @@ export async function setAvailability(workspaceId: string, userId: string, input
       workspaceId, userId, dateKey: item.dateKey, isAvailable: item.isAvailable,
       startMinute: item.isAvailable ? item.startMinute : null, endMinute: item.isAvailable ? item.endMinute : null,
     })) });
+    // The User update policy only admits the account_write action; the rest of this
+    // transaction runs as availability_write, so the timezone sync needs its own context.
+    const context = currentDatabaseContext();
+    if (context) await installDatabaseContext(tx as unknown as Record<string, unknown>, { ...context, action: "account_write" });
     await tx.user.update({ where: { id: userId }, data: { timeZone: input.timeZone } });
   });
   return getAvailability(workspaceId, userId);
