@@ -27,6 +27,14 @@ export function enterDatabaseAction(action:string){
   const current=databaseContext.getStore();
   if(current)enterDatabaseContext({mode:current.mode,workspaceId:current.workspaceId,userId:current.userId,sessionHash:current.sessionHash,subject:current.subject,action});
 }
+// Workspace-guarded policies (e.g. OAuthState/OAuthConnection) compare the workspace GUC
+// to the row; the plain session context carries no workspaceId, so those writes need this.
+// The session hash is intentionally dropped: the workspace branch of tempocove_context_valid
+// enforces live membership instead, and the caller has already verified the session row.
+export function enterWorkspaceDatabaseAction(action:string,workspaceId:string){
+  const current=databaseContext.getStore();
+  if(current)enterDatabaseContext({mode:current.mode,workspaceId,userId:current.userId,subject:current.subject,action});
+}
 export function currentDatabaseContext() { return databaseContext.getStore(); }
 export async function installDatabaseContext(transaction: Record<string, unknown>, context: DatabaseContext) {
   const execute = transaction.$executeRawUnsafe as (query: string, ...values: unknown[]) => Promise<unknown>;

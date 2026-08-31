@@ -4,7 +4,7 @@ import { CodeChallengeMethod } from "google-auth-library";
 import { google } from "googleapis";
 import { DateTime } from "luxon";
 import { db } from "@/server/db";
-import { currentDatabaseContext, enterDatabaseAction } from "@/server/db-context";
+import { currentDatabaseContext, enterDatabaseAction, enterWorkspaceDatabaseAction } from "@/server/db-context";
 import { decryptToken, encryptToken } from "@/server/crypto/tokens";
 import { AppError } from "@/server/errors";
 import type { BusyInterval } from "@/server/services/availability";
@@ -427,6 +427,7 @@ export async function googleCalendarStatus(
   const workspaceId = typeof workspaceIdOrLoader === "string" ? workspaceIdOrLoader : undefined;
   const scopeHealthLoader = typeof workspaceIdOrLoader === "function" ? workspaceIdOrLoader : suppliedScopeHealthLoader;
   const resolvedWorkspaceId = await credentialWorkspace(userId, workspaceId);
+  enterWorkspaceDatabaseAction("oauth_status", resolvedWorkspaceId);
   const connection = await db.oAuthConnection.findUnique({ where: { workspaceId_provider: { workspaceId: resolvedWorkspaceId, provider: "google" } } });
   const credentialsReady = await googleCredentialsReady(userId, resolvedWorkspaceId);
   const scope = credentialsReady ? await (scopeHealthLoader ? scopeHealthLoader(userId) : getGoogleScopeHealth(userId, undefined, Date.now(), resolvedWorkspaceId)) : { scopeHealth: "unavailable" as const, missingScopes: [...REQUIRED_GOOGLE_CALENDAR_SCOPES] };
@@ -469,6 +470,7 @@ export async function persistVerifiedGoogleAuthorization(userId: string, expecte
   enterDatabaseAction("oauth_write");
   assertRequiredGoogleScopes(tokens.scope);
   const resolvedWorkspaceId = await credentialWorkspace(userId, workspaceId);
+  enterWorkspaceDatabaseAction("oauth_write", resolvedWorkspaceId);
   await db.$transaction(async (tx) => { await persistVerifiedGoogleAuthorizationWithinTransaction(tx, userId, expectedConnectionId, expectedConnectionGeneration, tokens, resolvedWorkspaceId); });
   clearGoogleScopeHealthCache(resolvedWorkspaceId);
 }
@@ -479,6 +481,7 @@ export async function disconnectGoogleCalendar(userId: string, revoke: (token: s
 }, now = new Date(), workspaceId?: string) {
   enterDatabaseAction("oauth_write");
   const resolvedWorkspaceId = await credentialWorkspace(userId, workspaceId);
+  enterWorkspaceDatabaseAction("oauth_write", resolvedWorkspaceId);
   if (!await liveWorkspaceMember(userId, resolvedWorkspaceId, "ADMIN")) throw new AppError("FORBIDDEN", "Administrator access is required to disconnect Google Calendar.", 403);
   const claimed = await db.$transaction(async (tx) => {
     const administrator = await tx.membership.findFirst({ where: { workspaceId: resolvedWorkspaceId, userId, status: "ACTIVE", role: { in: ["OWNER", "ADMIN"] } }, select: { id: true } });
@@ -528,7 +531,7 @@ export async function retryPendingGoogleDisconnects(now = new Date(), revoke?: (
 }
 
 export async function createGoogleAuthorization(userId: string, authSessionId: string, workspaceId?: string) {
-  enterDatabaseAction("oauth_write");
+  if (workspaceId) enterWorkspaceDatabaseAction("oauth_write", workspaceId); else enterDatabaseAction("oauth_write");
   const state = randomBytes(32).toString("base64url");
   const codeVerifier = randomBytes(48).toString("base64url");
   const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
@@ -550,6 +553,7 @@ export async function consumeGoogleAuthorization(userId: string, authSessionId: 
   const now = new Date(); const processingToken = randomBytes(18).toString("base64url");
   const activeSession = await db.authSession.findFirst({ where: { id: authSessionId, userId, revokedAt: null, membership: { status: "ACTIVE", role: { in: ["OWNER", "ADMIN"] } } } });
   if (!activeSession) throw new Error("Google OAuth session is no longer active.");
+  enterWorkspaceDatabaseAction("oauth_write", activeSession.activeWorkspaceId);
   const record = await db.oAuthState.findFirst({ where: { id: state, workspaceId: activeSession.activeWorkspaceId, userId, authSessionId, consumedAt: null, expiresAt: { gt: now }, OR: [{ processingToken: null }, { processingExpiresAt: { lte: now } }] } });
   if (!record) throw new Error("Google OAuth state is invalid, expired, or already used.");
   const claimed = await db.oAuthState.updateMany({ where: { id: state, workspaceId: record.workspaceId, userId, authSessionId, consumedAt: null, OR: [{ processingToken: null }, { processingExpiresAt: { lte: now } }] }, data: { processingToken, processingExpiresAt: new Date(now.getTime() + 60_000) } });
