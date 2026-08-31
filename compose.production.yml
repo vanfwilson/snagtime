@@ -23,7 +23,7 @@ services:
       target: runtime
       args:
         BUILD_ID: ${BUILD_ID:?set immutable build identity}
-        NEXT_PUBLIC_COUNCILFORGE_SSO_ONLY: "false"
+        NEXT_PUBLIC_COUNCILFORGE_SSO_ONLY: "true"
     command: ["node", "apps/web/server.js"]
     environment:
       <<: *runtime
