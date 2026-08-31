@@ -35,6 +35,12 @@ export function enterWorkspaceDatabaseAction(action:string,workspaceId:string){
   const current=databaseContext.getStore();
   if(current)enterDatabaseContext({mode:current.mode,workspaceId,userId:current.userId,subject:current.subject,action});
 }
+// Scopes the current session context to a workspace, preserving the session hash and action.
+// Requires the session's activeWorkspaceId (context validation cross-checks AuthSession).
+export function enterWorkspaceScope(workspaceId:string){
+  const current=databaseContext.getStore();
+  if(current)enterDatabaseContext({mode:current.mode,workspaceId,userId:current.userId,sessionHash:current.sessionHash,subject:current.subject,action:current.action});
+}
 export function currentDatabaseContext() { return databaseContext.getStore(); }
 export async function installDatabaseContext(transaction: Record<string, unknown>, context: DatabaseContext) {
   const execute = transaction.$executeRawUnsafe as (query: string, ...values: unknown[]) => Promise<unknown>;

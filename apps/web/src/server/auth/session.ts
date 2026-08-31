@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import type { Membership, User, Workspace } from "@prisma/client";
 import { db } from "@/server/db";
 import { AppError, unauthorized } from "@/server/errors";
-import { enterDatabaseContext } from "@/server/db-context";
+import { enterDatabaseContext, enterWorkspaceScope } from "@/server/db-context";
 import { systemEmailIdentity } from "@/server/email-config";
 
 export const SESSION_COOKIE = "tempocove_session";
@@ -108,6 +108,7 @@ export async function requireWorkspaceAccess(request: Request, minimumRole: Work
   const session = await requireSessionRecord(request);
   const role = session.membership.role as WorkspaceRole;
   if (!(role in roleRank) || roleRank[role] < roleRank[minimumRole]) throw new AppError("FORBIDDEN", "You do not have access to this workspace action.", 403);
+  enterWorkspaceScope(session.activeWorkspaceId);
   return { sessionId: session.id, user: session.user, membership: session.membership, workspace: session.workspace, workspaceId: session.activeWorkspaceId, role };
 }
 
