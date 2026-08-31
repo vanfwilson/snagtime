@@ -8,18 +8,15 @@ containers join the existing `councilforge-public` network for PostgreSQL and
 
 ## Authentication boundary
 
-CouncilForge remains the account and company authority. The Admin Dashboard
-creates a 60-second HMAC assertion containing the PostgreSQL user UUID,
-PostgreSQL company UUID, edge company id, role, audience, issuer, timestamps,
-and a unique `jti`. SnagTime accepts it only at
-`POST /api/auth/councilforge`, consumes the `jti` once, maps the user and company
-to deterministic local ids, and issues a SnagTime session. Password login,
-registration, verification, reset, and password changes fail closed while
-`SNAGTIME_COUNCILFORGE_ONLY=true`.
+SnagTime is an independent application with its own login, registration,
+password reset, verification, and workspace authority. The CouncilForge Admin
+Dashboard is not an authentication portal or launcher for SnagTime.
+`SNAGTIME_COUNCILFORGE_ONLY` and `NEXT_PUBLIC_COUNCILFORGE_SSO_ONLY` must remain
+`false` in production.
 
-The shared HMAC secret must exist both as the Admin Dashboard Worker secret
-`SNAGTIME_SSO_SECRET` and as `/opt/snagtime/secrets/snagtime_sso_secret` on the
-Docker host. Never put its value in Compose, Git, logs, or shell history.
+CouncilForge provides only the PostgreSQL engine and Docker network. Sharing
+that engine does not grant either application access to the other's tables:
+SnagTime runtime roles receive privileges only within the `snagtime` schema.
 
 ## Production layout
 
@@ -65,14 +62,10 @@ docker logs --tail 100 snagtime-production-web-1
 docker logs --tail 100 snagtime-production-worker-1
 ```
 
-Also run the signed SSO smoke and confirm:
-
-- a valid assertion returns a session mapped to the expected user and tenant;
-- replaying the same assertion is rejected;
-- a modified signature is rejected;
-- local password login is rejected;
-- a session cannot switch to a tenant without a live membership; and
-- the CouncilForge PostgreSQL and API containers remain running.
+Also confirm that an unauthenticated request renders the SnagTime login and
+registration UI, local account routes are enabled, no SnagTime page links or
+redirects to the CouncilForge Admin Dashboard, tenant isolation remains active,
+and the CouncilForge PostgreSQL and API containers remain running.
 
 ## Backup and rollback
 

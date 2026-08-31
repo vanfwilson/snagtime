@@ -4,9 +4,9 @@ x-runtime: &runtime
   NODE_ENV: production
   DATABASE_PROVIDER: postgresql
   NEXT_PUBLIC_APP_URL: https://snagtime.aiautomationauthority.com
-  NEXT_PUBLIC_COUNCILFORGE_SSO_ONLY: "true"
+  NEXT_PUBLIC_COUNCILFORGE_SSO_ONLY: "false"
   SNAGTIME_STANDALONE_MODE: "true"
-  SNAGTIME_COUNCILFORGE_ONLY: "true"
+  SNAGTIME_COUNCILFORGE_ONLY: "false"
   DEMO_MODE: "false"
   EMAIL_PROVIDER: disabled
   CALENDAR_PROVIDER: internal
@@ -23,7 +23,7 @@ services:
       target: runtime
       args:
         BUILD_ID: ${BUILD_ID:?set immutable build identity}
-        NEXT_PUBLIC_COUNCILFORGE_SSO_ONLY: "true"
+        NEXT_PUBLIC_COUNCILFORGE_SSO_ONLY: "false"
     command: ["node", "apps/web/server.js"]
     environment:
       <<: *runtime
