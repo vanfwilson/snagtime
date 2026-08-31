@@ -37,9 +37,11 @@ export function enterWorkspaceDatabaseAction(action:string,workspaceId:string){
 }
 // Scopes the current session context to a workspace, preserving the session hash and action.
 // Requires the session's activeWorkspaceId (context validation cross-checks AuthSession).
+// Mutates the stored context in place: enterWith after an await is invisible to the caller's
+// continuation (its reaction captured the store earlier), but the caller shares this object.
 export function enterWorkspaceScope(workspaceId:string){
   const current=databaseContext.getStore();
-  if(current)enterDatabaseContext({mode:current.mode,workspaceId,userId:current.userId,sessionHash:current.sessionHash,subject:current.subject,action:current.action});
+  if(current)current.workspaceId=workspaceId;
 }
 export function currentDatabaseContext() { return databaseContext.getStore(); }
 export async function installDatabaseContext(transaction: Record<string, unknown>, context: DatabaseContext) {
