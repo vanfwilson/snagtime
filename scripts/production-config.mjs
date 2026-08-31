@@ -13,6 +13,7 @@ if (mode !== "migration" && databaseRole === "app") {
   if (councilForgeOnly) required.push("SNAGTIME_SSO_SECRET");
 }
 if (mode !== "migration" && !standalone) required.push("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "STRIPE_SECRET_KEY");
+if (mode !== "migration" && standalone && process.env.CALENDAR_PROVIDER === "google") required.push("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET");
 if (mode !== "migration" && !standalone && databaseRole === "app") required.push("STRIPE_WEBHOOK_SECRET");
 for (const name of required) if (!process.env[name]) errors.push(`${name} is required`);
 
@@ -38,7 +39,8 @@ if (mode !== "migration") {
   if (databaseRole === "app" && process.env.TRUST_PROXY !== "true") errors.push("trusted ingress required");
 
   if (standalone) {
-    if (process.env.CALENDAR_PROVIDER !== "internal" || process.env.EMAIL_PROVIDER !== "disabled" || process.env.PAYMENTS_PROVIDER !== "stub") errors.push("standalone mode requires internal calendar, disabled email, and stub payments");
+    if (!["internal", "google"].includes(process.env.CALENDAR_PROVIDER || "") || process.env.EMAIL_PROVIDER !== "disabled" || process.env.PAYMENTS_PROVIDER !== "stub") errors.push("standalone mode requires internal or google calendar, disabled email, and stub payments");
+    if (process.env.CALENDAR_PROVIDER === "google" && (!process.env.GOOGLE_CLIENT_ID?.endsWith(".apps.googleusercontent.com") || Buffer.byteLength(process.env.GOOGLE_CLIENT_SECRET || "") < 16)) errors.push("Google OAuth configuration incomplete");
   } else {
     if (process.env.DEMO_MODE === "true" || process.env.EMAIL_PROVIDER !== "smtp" || process.env.CALENDAR_PROVIDER !== "google" || process.env.PAYMENTS_PROVIDER !== "stripe") errors.push("integrated production providers required");
     if (!["implicit", "starttls"].includes(process.env.SMTP_TLS_MODE || "")) errors.push("TLS SMTP mode required");

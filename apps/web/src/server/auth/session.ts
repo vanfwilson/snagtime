@@ -176,7 +176,8 @@ export function assertProductionRuntimeSecurity() {
   if (process.env.DEMO_MODE === "true") throw new Error("Production forbids demo mode.");
   if (databaseRole === "app" && councilForgeOnly && Buffer.byteLength(process.env.SNAGTIME_SSO_SECRET || "") < 32) throw new Error("CouncilForge-only production requires a strong SNAGTIME_SSO_SECRET.");
   if (standalone) {
-    if (process.env.PAYMENTS_PROVIDER !== "stub" || process.env.CALENDAR_PROVIDER !== "internal" || process.env.EMAIL_PROVIDER !== "disabled") throw new Error("Standalone production requires internal calendar, disabled email, and stub payments.");
+    if (process.env.PAYMENTS_PROVIDER !== "stub" || !["internal", "google"].includes(process.env.CALENDAR_PROVIDER || "") || process.env.EMAIL_PROVIDER !== "disabled") throw new Error("Standalone production requires internal or google calendar, disabled email, and stub payments.");
+    if (process.env.CALENDAR_PROVIDER === "google" && (!process.env.GOOGLE_CLIENT_ID?.endsWith(".apps.googleusercontent.com") || Buffer.byteLength(process.env.GOOGLE_CLIENT_SECRET || "") < 16)) throw new Error("Production Google OAuth configuration is incomplete.");
   } else {
     if (process.env.PAYMENTS_PROVIDER !== "stripe" || process.env.CALENDAR_PROVIDER !== "google") throw new Error("Integrated production requires Google Calendar and Stripe test mode.");
     if (!process.env.GOOGLE_CLIENT_ID?.endsWith(".apps.googleusercontent.com") || Buffer.byteLength(process.env.GOOGLE_CLIENT_SECRET || "") < 16) throw new Error("Production Google OAuth configuration is incomplete.");

@@ -9,7 +9,8 @@ x-runtime: &runtime
   SNAGTIME_COUNCILFORGE_ONLY: "true"
   DEMO_MODE: "false"
   EMAIL_PROVIDER: disabled
-  CALENDAR_PROVIDER: internal
+  CALENDAR_PROVIDER: google
+  GOOGLE_CLIENT_ID: 653922382616-vhkhrcokumc3u6tq0tsrn5fbb51i44fh.apps.googleusercontent.com
   PAYMENTS_PROVIDER: stub
   OUTBOX_WORKER_MODE: dedicated
   OUTBOX_WORKER_ENABLED: "false"
@@ -40,6 +41,7 @@ services:
       PROXY_SHARED_SECRET_FILE: /run/secrets/proxy_shared_secret
       OPERATOR_HEALTH_SECRET_FILE: /run/secrets/operator_health_secret
       SNAGTIME_SSO_SECRET_FILE: /run/secrets/snagtime_sso_secret
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
       RATE_LIMIT_PROVIDER: postgresql
       RATE_LIMIT_MAX_BUCKETS: "100000"
       TRUST_PROXY: "true"
@@ -56,6 +58,7 @@ services:
       - proxy_shared_secret
       - operator_health_secret
       - snagtime_sso_secret
+      - google_client_secret
     networks:
       - councilforge-public
       - traefik-public
@@ -93,11 +96,13 @@ services:
       WORKER_DATABASE_URL_FILE: /run/secrets/worker_database_url
       TOKEN_ENCRYPTION_KEY_FILE: /run/secrets/token_encryption_key
       EMAIL_TOKEN_SECRET_FILE: /run/secrets/email_token_secret
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
     secrets:
       - worker_database_url
       - postgres_ca_cert
       - token_encryption_key
       - email_token_secret
+      - google_client_secret
     networks:
       - councilforge-public
     read_only: true
@@ -123,6 +128,7 @@ secrets:
   proxy_shared_secret: { file: "${SNAGTIME_SECRETS_DIR:-/opt/snagtime/secrets}/proxy_shared_secret" }
   operator_health_secret: { file: "${SNAGTIME_SECRETS_DIR:-/opt/snagtime/secrets}/operator_health_secret" }
   snagtime_sso_secret: { file: "${SNAGTIME_SECRETS_DIR:-/opt/snagtime/secrets}/snagtime_sso_secret" }
+  google_client_secret: { file: "${SNAGTIME_SECRETS_DIR:-/opt/snagtime/secrets}/google_client_secret" }
   postgres_ca_cert: { file: "${COUNCILFORGE_POSTGRES_CA_FILE:-/opt/councilforge/postgres-certs/server.crt}" }
 
 networks:
