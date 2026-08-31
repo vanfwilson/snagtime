@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     const membershipId = rows[0]?.membership_id;
     if (!membershipId) throw new Error("CouncilForge membership bootstrap failed.");
     const token = await createSessionForUser(userId, membershipId, true);
-    const response = NextResponse.redirect(new URL("/dashboard", request.url), 303);
+    const response = NextResponse.redirect(new URL("/dashboard", process.env.NEXT_PUBLIC_APP_URL || request.url), 303);
     response.headers.set("Cache-Control", "no-store");
     response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions);
     return response;
